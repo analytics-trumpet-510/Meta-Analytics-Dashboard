@@ -1,0 +1,37 @@
+name: Update Dashboard
+ 
+on:
+  workflow_dispatch:
+    inputs:
+      dashboard_data:
+        description: 'Base64 encoded dashboard HTML'
+        required: true
+        type: string
+ 
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+ 
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+ 
+      - name: Decode and write index.html
+        run: |
+          echo "${{ github.event.inputs.dashboard_data }}" | base64 -d > index.html
+          echo "File size: $(wc -c < index.html) bytes"
+ 
+      - name: Commit and push
+        run: |
+          git config user.name "Claude Dashboard Bot"
+          git config user.email "claude@anthropic.com"
+          git add index.html
+          git diff --staged --stat
+          git commit -m "Dashboard refresh $(date -u '+%Y-%m-%d %H:%M UTC')" || echo "Nothing to commit"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+ 
