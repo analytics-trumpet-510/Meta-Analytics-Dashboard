@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trumpet Media — Meta Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Geist',system-ui,sans-serif;
+    background:#0B1322;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .lock{
+    background:#111c30;
+    border:1px solid #1e2d47;
+    border-radius:16px;
+    padding:48px 40px;
+    width:100%;
+    max-width:400px;
+    text-align:center;
+    box-shadow:0 24px 64px rgba(0,0,0,.4);
+  }
+  .logo{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:32px;
+  }
+  .logo-icon{
+    width:40px;height:40px;
+    background:#2B59E8;
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .logo-icon svg{width:22px;height:22px;fill:#fff}
+  .logo-text{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.3px}
+  .logo-sub{font-size:12px;color:#566179;margin-top:1px}
+  h1{font-size:22px;font-weight:700;color:#fff;margin-bottom:6px}
+  p{font-size:14px;color:#566179;margin-bottom:28px}
+  .field{position:relative;margin-bottom:16px}
+  .field input{
+    width:100%;
+    background:#0B1322;
+    border:1px solid #1e2d47;
+    border-radius:8px;
+    color:#fff;
+    font:inherit;
+    font-size:14px;
+    padding:12px 44px 12px 14px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  .field input:focus{border-color:#2B59E8}
+  .field input.error{border-color:#B42318}
+  .eye{
+    position:absolute;right:14px;top:50%;transform:translateY(-50%);
+    background:none;border:none;cursor:pointer;color:#566179;padding:0;
+    display:flex;align-items:center;
+  }
+  .eye:hover{color:#C1C9D8}
+  .btn{
+    width:100%;
+    background:#2B59E8;
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:13px;
+    font:inherit;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:filter .15s;
+  }
+  .btn:hover{filter:brightness(1.1)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
+  .err{
+    font-size:13px;color:#f87171;margin-top:12px;
+    min-height:20px;
+  }
+  .shake{animation:shake .35s ease}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-8px)}
+    40%{transform:translateX(8px)}
+    60%{transform:translateX(-5px)}
+    80%{transform:translateX(5px)}
+  }
+  .change-pwd{
+    margin-top:20px;font-size:12px;color:#566179;
+  }
+  .change-pwd a{color:#2B59E8;text-decoration:none}
+  .change-pwd a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="lock" id="lockBox">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M3 3h18v2H3V3zm0 4h12v2H3V7zm0 4h18v2H3v-2zm0 4h12v2H3v-2zm0 4h18v2H3v-2z"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">Trumpet Media</div>
+      <div class="logo-sub">Meta Analytics Console</div>
+    </div>
+  </div>
+  <h1>Team Access</h1>
+  <p>Enter your team password to view the dashboard</p>
+  <div class="field">
+    <input type="password" id="pwd" placeholder="Team password" autocomplete="current-password">
+    <button class="eye" id="eyeBtn" type="button" title="Show/hide password">
+      <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+    </button>
+  </div>
+  <button class="btn" id="unlockBtn">Unlock Dashboard</button>
+  <div class="err" id="errMsg"></div>
+  <div class="change-pwd">Need access? Contact <a href="mailto:manvendra@trumpetmedia.in">your admin</a></div>
+</div>
+
+<script>
+(function(){
+  var SALT = 'trumpet_meta_2026';
+  var HASH = 'ddc515cf84f6496a4132f637442b1d5d42869aeabe5155450339d05df12a6501';
+  var SESSION_KEY = 'tm_dash_auth';
+
+  // Check if already authenticated this session
+  try {
+    if(sessionStorage.getItem(SESSION_KEY) === HASH) {
+      loadDashboard();
+      return;
+    }
+  } catch(e){}
+
+  var pwd = document.getElementById('pwd');
+  var btn = document.getElementById('unlockBtn');
+  var err = document.getElementById('errMsg');
+  var eyeBtn = document.getElementById('eyeBtn');
+  var eyeIcon = document.getElementById('eyeIcon');
+  var lockBox = document.getElementById('lockBox');
+  var visible = false;
+
+  eyeBtn.addEventListener('click', function(){
+    visible = !visible;
+    pwd.type = visible ? 'text' : 'password';
+    eyeIcon.innerHTML = visible
+      ? '<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+      : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  });
+
+  pwd.addEventListener('keydown', function(e){
+    if(e.key === 'Enter') tryUnlock();
+  });
+
+  btn.addEventListener('click', tryUnlock);
+
+  async function sha256(str){
+    var buf = new TextEncoder().encode(str);
+    var digest = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+
+  async function tryUnlock(){
+    var val = pwd.value;
+    if(!val){ err.textContent = 'Please enter the password.'; return; }
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    err.textContent = '';
+    var h = await sha256(SALT + val);
+    if(h === HASH){
+      try{ sessionStorage.setItem(SESSION_KEY, HASH); }catch(e){}
+      loadDashboard();
+    } else {
+      err.textContent = 'Incorrect password. Please try again.';
+      lockBox.classList.remove('shake');
+      void lockBox.offsetWidth;
+      lockBox.classList.add('shake');
+      pwd.classList.add('error');
+      pwd.value = '';
+      btn.disabled = false;
+      btn.textContent = 'Unlock Dashboard';
+      pwd.focus();
+    }
+  }
+
+  function loadDashboard(){
+    document.open();
+    document.write('<sc'+'ript>window.location="dashboard.html";<\/sc'+'ript>');
+    document.close();
+  }
+})();
+</script>
+</body>
+</html>
